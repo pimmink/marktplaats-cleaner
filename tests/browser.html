@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Marktplaats Cleaner browser tests</title></head>
+<body>
+  <h1>Browser tests</h1>
+  <pre id="results">Running…</pre>
+  <ul id="listings">
+    <li id="website" class="hz-Listing" style="display: grid">
+      <a><span>Bezoek website</span></a>
+    </li>
+    <li id="top" class="hz-Listing"><span class="ListingPriority_hz-Listing-priority-new__hash">Topadvertentie</span></li>
+    <li id="private" class="hz-Listing">
+      <span class="ListingTitle_hz-Listing-title-new__hash">A nice shelf</span>
+      <span class="hz-Listing-seller-name-new">Alice</span>
+    </li>
+  </ul>
+  <article id="old-top" class="row search-result defaultSnippet"><span>Topadvertentie</span></article>
+  <article id="old-thumb" class="row search-result defaultSnippet"><span class="thumb-up"></span></article>
+  <article id="old-rich" class="search-result horizontalRichSnippet"></article>
+  <div id="old-website" class="search-result"><a>Bezoek website</a></div>
+  <script>
+    const storageKey = 'marktplaats-cleaner-settings-v2';
+    const previousSettings = localStorage.getItem(storageKey);
+    localStorage.removeItem(storageKey);
+  </script>
+  <script src="../marktplaats-cleaner.user.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const results = document.getElementById('results');
+      let assertions = 0;
+      function assert(condition, message) {
+        assertions++;
+        if (!condition) throw new Error(message);
+      }
+      function isHidden(id) {
+        return document.getElementById(id).style.display === 'none';
+      }
+      function control(key) {
+        return document.querySelector(`[data-setting="${key}"]`);
+      }
+      function setControl(key, value) {
+        const element = control(key);
+        if (element.type === 'checkbox') element.checked = value;
+        else element.value = value;
+        element.dispatchEvent(new Event(element.type === 'checkbox' ? 'change' : 'input', { bubbles: true }));
+      }
+      const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+      try {
+        assert(isHidden('website') && isHidden('top'), 'Current website and top ads should be hidden');
+        assert(['old-top', 'old-thumb', 'old-rich', 'old-website'].every(isHidden), 'Older formats should be hidden');
+        assert(!isHidden('private'), 'Private listing should remain visible');
+        assert(document.querySelector('#marktplaats-cleaner-panel p').textContent === '6 listings hidden', 'Counter should show hidden listings');
+
+        setControl('websites', false);
+        assert(!isHidden('website') && !isHidden('old-website'), 'Website filter should be configurable');
+        assert(document.getElementById('website').style.display === 'grid', 'Original display should be restored');
+        setControl('top', false);
+        setControl('legacy', false);
+        assert(!isHidden('top') && !isHidden('old-top') && !isHidden('old-thumb') && !isHidden('old-rich'), 'Top and legacy filters should be configurable');
+        setControl('sellers', 'BOB\naliCE');
+        assert(isHidden('private'), 'Seller matching should be case-insensitive');
+        setControl('sellers', '');
+        setControl('keywords', 'SHELF');
+        assert(isHidden('private'), 'Title keyword matching should be case-insensitive');
+        setControl('enabled', false);
+        assert(!isHidden('private'), 'Pausing should restore listings');
+        setControl('enabled', true);
+        assert(isHidden('private'), 'Resuming should apply saved filters');
+        assert(JSON.parse(localStorage.getItem(storageKey)).keywords === 'SHELF', 'Settings should persist');
+
+        document.querySelector('#marktplaats-cleaner-panel button').click();
+        assert(!isHidden('private') && isHidden('website'), 'Reset should restore defaults');
+        const added = document.createElement('li');
+        added.id = 'added';
+        added.className = 'hz-Listing';
+        added.innerHTML = '<div><a><span>Bezoek website</span></a></div>';
+        document.getElementById('listings').appendChild(added);
+        await settle();
+        assert(isHidden('added'), 'New listings should be filtered');
+        added.querySelector('span').firstChild.data = 'Particulier';
+        await settle();
+        assert(!isHidden('added'), 'Changing listing text should restore the listing');
+        added.querySelector('span').firstChild.data = 'Bezoek website';
+        await settle();
+        added.className = '';
+        await settle();
+        assert(!isHidden('added'), 'A listing that loses its listing class should be restored');
+        added.className = 'hz-Listing';
+        await settle();
+        assert(isHidden('added'), 'A listing that gains its listing class should be filtered');
+        added.remove();
+        await settle();
+        assert(added.style.display === '', 'Removed listings should be restored');
+        assert(document.querySelector('#marktplaats-cleaner-panel p').textContent === '6 listings hidden', 'Removed listings should not affect the counter');
+        results.textContent = `PASS: ${assertions} assertions`;
+        results.dataset.status = 'pass';
+      } catch (error) {
+        results.textContent = `FAIL: ${error.message}`;
+        results.dataset.status = 'fail';
+      } finally {
+        if (previousSettings === null) localStorage.removeItem(storageKey);
+        else localStorage.setItem(storageKey, previousSettings);
+      }
+    });
+  </script>
+</body>
+</html>
