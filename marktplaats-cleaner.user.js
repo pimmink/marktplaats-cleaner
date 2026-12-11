@@ -158,17 +158,39 @@
     panel.id = 'marktplaats-cleaner-panel';
     const style = document.createElement('style');
     style.textContent = `
-      #marktplaats-cleaner-panel { position: fixed; right: 12px; bottom: 12px; z-index: 2147483647;
-        width: 280px; max-width: calc(100vw - 24px); max-height: 80vh; overflow: auto;
-        padding: 10px; box-sizing: border-box; background: #fff; color: #222;
-        border: 1px solid #777; border-radius: 6px; box-shadow: 0 2px 8px #0003;
-        font: 14px/1.4 sans-serif; }
-      #marktplaats-cleaner-panel summary { cursor: pointer; font-weight: bold; }
-      #marktplaats-cleaner-panel label { display: block; margin: 8px 0; }
-      #marktplaats-cleaner-panel input { margin-right: 6px; }
-      #marktplaats-cleaner-panel textarea { display: block; box-sizing: border-box; width: 100%;
-        min-height: 48px; margin-top: 3px; font: inherit; }
-      #marktplaats-cleaner-panel button { cursor: pointer; font: inherit; }
+      #marktplaats-cleaner-panel, #marktplaats-cleaner-panel * { box-sizing: border-box; }
+      #marktplaats-cleaner-panel { --mpc-blue: #116db4; --mpc-ink: #222; --mpc-muted: #626b70;
+        --mpc-border: #d7dfe3; position: fixed; right: 16px; bottom: 16px; z-index: 2147483647;
+        width: 340px; max-width: calc(100vw - 32px); max-height: min(80vh, 680px); overflow: auto;
+        padding: 16px; background: #fbfbfa; color: var(--mpc-ink); border: 1px solid var(--mpc-border);
+        border-radius: 8px; box-shadow: 0 4px 16px #172b3a26;
+        font: 14px/1.5 Roboto, Arial, sans-serif; }
+      #marktplaats-cleaner-panel summary { position: relative; padding: 2px 28px 2px 0;
+        color: var(--mpc-blue); cursor: pointer; font-size: 16px; font-weight: 700; list-style: none; }
+      #marktplaats-cleaner-panel summary::-webkit-details-marker { display: none; }
+      #marktplaats-cleaner-panel summary::after { position: absolute; right: 4px; content: '⌄';
+        color: var(--mpc-blue); font-size: 20px; line-height: 1; transition: transform 120ms ease; }
+      #marktplaats-cleaner-panel[open] summary { padding-bottom: 12px; border-bottom: 1px solid var(--mpc-border); }
+      #marktplaats-cleaner-panel[open] summary::after { transform: rotate(180deg); }
+      #marktplaats-cleaner-panel p { margin: 12px 0; color: var(--mpc-muted); font-size: 13px; }
+      #marktplaats-cleaner-panel label { display: block; margin: 12px 0; }
+      #marktplaats-cleaner-panel label.mpc-toggle { display: flex; align-items: flex-start; gap: 10px;
+        margin: 0; padding: 10px 0; cursor: pointer; }
+      #marktplaats-cleaner-panel input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px;
+        margin: 1px 0 0; accent-color: var(--mpc-blue); cursor: pointer; }
+      #marktplaats-cleaner-panel input:focus-visible, #marktplaats-cleaner-panel textarea:focus-visible,
+      #marktplaats-cleaner-panel button:focus-visible, #marktplaats-cleaner-panel summary:focus-visible {
+        outline: 3px solid #116db455; outline-offset: 2px; }
+      #marktplaats-cleaner-panel textarea { display: block; width: 100%; min-height: 68px;
+        margin-top: 6px; padding: 9px 10px; resize: vertical; border: 1px solid var(--mpc-border);
+        border-radius: 8px; background: #fff; color: var(--mpc-ink); font: inherit; }
+      #marktplaats-cleaner-panel textarea::placeholder { color: var(--mpc-muted); }
+      #marktplaats-cleaner-panel button { min-height: 40px; padding: 8px 16px; cursor: pointer;
+        border: 1px solid var(--mpc-blue); border-radius: 8px; background: var(--mpc-blue);
+        color: #fff; font: inherit; font-weight: 700; }
+      #marktplaats-cleaner-panel button:hover { background: #0e5e9d; }
+      @media (max-width: 480px) { #marktplaats-cleaner-panel { right: 8px; bottom: 8px;
+        max-width: calc(100vw - 16px); max-height: 75vh; } }
     `;
     document.head.appendChild(style);
     const summary = document.createElement('summary');
@@ -182,7 +204,11 @@
     function addControl(key, labelText, multiline) {
       const label = document.createElement('label');
       const input = document.createElement(multiline ? 'textarea' : 'input');
-      if (!multiline) input.type = 'checkbox';
+      label.className = multiline ? 'mpc-field' : 'mpc-toggle';
+      if (!multiline) {
+        input.type = 'checkbox';
+        input.setAttribute('aria-label', labelText);
+      }
       input.dataset.setting = key;
       if (!multiline) label.appendChild(input);
       label.appendChild(document.createTextNode(labelText));
